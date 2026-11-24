@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -15,7 +17,14 @@ from games.state import GAME_PUBLIC, GAME_SEATS, load_state, state_lock
 
 ROOT = Path(__file__).resolve().parent
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    with state_lock:
+        load_state()
+    yield
+
+
+app = FastAPI(lifespan=lifespan)
 templates = Jinja2Templates(directory=str(ROOT / "templates"))
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
 
@@ -36,15 +45,10 @@ app.add_middleware(
 )
 
 
-@app.on_event("startup")
-def startup_event() -> None:
-    with state_lock:
-        load_state()
-
-
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
+        request,
         "home.html",
         {"request": request, "title": "Web Games Console Style"},
     )
@@ -53,6 +57,7 @@ def home(request: Request) -> HTMLResponse:
 @app.get("/games/chess/p1", response_class=HTMLResponse)
 def chess_p1(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
+        request,
         "chess.html",
         {
             "request": request,
@@ -69,6 +74,7 @@ def chess_p1(request: Request) -> HTMLResponse:
 @app.get("/games/chess/p2", response_class=HTMLResponse)
 def chess_p2(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
+        request,
         "chess.html",
         {
             "request": request,
@@ -85,6 +91,7 @@ def chess_p2(request: Request) -> HTMLResponse:
 @app.get("/games/chess/seats", response_class=HTMLResponse)
 def chess_seats(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
+        request,
         "chess.html",
         {
             "request": request,
@@ -101,6 +108,7 @@ def chess_seats(request: Request) -> HTMLResponse:
 @app.get("/games/hnefatafl/p1", response_class=HTMLResponse)
 def hnefatafl_p1(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
+        request,
         "hnefatafl.html",
         {
             "request": request,
@@ -117,6 +125,7 @@ def hnefatafl_p1(request: Request) -> HTMLResponse:
 @app.get("/games/hnefatafl/p2", response_class=HTMLResponse)
 def hnefatafl_p2(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
+        request,
         "hnefatafl.html",
         {
             "request": request,
@@ -133,6 +142,7 @@ def hnefatafl_p2(request: Request) -> HTMLResponse:
 @app.get("/games/hnefatafl/seats", response_class=HTMLResponse)
 def hnefatafl_seats(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
+        request,
         "hnefatafl.html",
         {
             "request": request,
@@ -149,6 +159,7 @@ def hnefatafl_seats(request: Request) -> HTMLResponse:
 @app.get("/games/tetris", response_class=HTMLResponse)
 def tetris(request: Request) -> HTMLResponse:
     return templates.TemplateResponse(
+        request,
         "tetris.html",
         {
             "request": request,
