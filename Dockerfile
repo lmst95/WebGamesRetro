@@ -1,5 +1,10 @@
 FROM python:3.14-slim
 
+# Sicherheitsupdates aus den Debian-Paketquellen, ohne auf ein neues Basis-Image zu warten
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 COPY requirements.txt .
